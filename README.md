@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 画像アップロード(サンプル)
 
-## Getting Started
+画像をドラッグ&ドロップで送ると、Supabase Storage に保存して、サムネ一覧に表示する小さな Web アプリです。Next.js(App Router)+ Tailwind CSS + Supabase Storage。
 
-First, run the development server:
+- 公開デモ: (Vercel にデプロイ後に記入)
+- 誰でも画像を載せられる公開サンプルです。個人の写真は入れないでください。
+
+## できること
+- ドラッグ&ドロップ、または「ファイルを選ぶ」で 1 枚ずつアップロード
+- 送信中のプレビュー、成功時に一覧の先頭へ即時追加(新しい順に 24 枚)
+- エラーは日本語で表示(画面の通知は `aria-live`)
+
+## 受け付ける画像の条件(サーバー側で検査)
+- 形式は jpg・png・webp だけ
+- 5MB 未満(ちょうど 5MB も不可)
+- 拡張子と MIME タイプが一致していること
+- ファイルの先頭バイトが、その形式のものであること(拡張子だけ png にした別ファイルは弾く)
+- 保存先は、推測できないランダムな名前に付け替える(元のファイル名は使わない)
+- 保存枚数の上限は 100 枚
+- 保存先(バケット)の側でも、5MB・jpg/png/webp に制限している
+
+## 作り
+- `lib/validate.mjs`: 検査(サイズ・拡張子・MIME・先頭バイト)。`tests/validate.test.mjs` で 7 件のテスト
+- `app/api/upload/route.ts`: 受け取って検査し、Supabase Storage に保存
+- `app/api/images/route.ts`: 一覧を返す
+- `app/components-uploader.tsx`: 画面(ドロップ枠・プレビュー・一覧)
+- `supabase/setup.sql`: 保存先(バケット `uploads`)を作る SQL
+
+Supabase の `service_role`(秘密)鍵は、サーバー側のコードだけで使います。ブラウザには出しません(`NEXT_PUBLIC_` を付けない)。
+
+## 動かし方
+1. Supabase でプロジェクトを作り、SQL Editor で `supabase/setup.sql` を実行する
+2. `.env.example` を `.env.local` にコピーして、Project URL と secret(service_role)鍵を書く
+3. `npm install` のあと `npm run dev` を実行し、http://localhost:3000 を開く
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm test        # 検査のテスト
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 確認したこと
+- テスト 7 件、lint、型チェック、ビルドが通る(GitHub Actions でも実行)
+- API を実際に呼んで確認: 正常な PNG は保存できて公開 URL で取得できる/中身が別物のファイル(拡張子だけ png)・5MB 超・gif は弾く
+- 画面幅 320・360・375・390・430・1280px で、横はみ出しなし・言葉の途中での折れなしを、ヘッドレス Chrome で確認
+- 実機(スマホ)での確認は未実施
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 既知の注意
+- `npm audit` で、Next.js が内部で使う PostCSS の指摘が 2 件出ます。直すには Next 16 への破壊的な更新が必要です。このアプリは利用者が書いた CSS を処理しないため影響は小さいと判断し、そのままにしています。
+- 認証はありません。荒らし対策として、枚数の上限・サイズと形式の制限を入れています。公開デモの画像は、課題の確認後にまとめて削除します。
