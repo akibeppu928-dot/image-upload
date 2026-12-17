@@ -2,7 +2,7 @@
 
 画像をドラッグ&ドロップで送ると、Supabase Storage に保存して、サムネ一覧に表示する小さな Web アプリです。Next.js(App Router)+ Tailwind CSS + Supabase Storage。
 
-- 公開デモ: (Vercel にデプロイ後に記入)
+- 公開デモ: https://image-upload-five-silk.vercel.app
 - 誰でも画像を載せられる公開サンプルです。個人の写真は入れないでください。
 
 ## できること
