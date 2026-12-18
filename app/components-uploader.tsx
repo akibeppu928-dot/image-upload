@@ -4,6 +4,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { validateMeta } from '@/lib/validate.mjs';
 
 type Image = { path: string; url: string; createdAt: string };
+const KEY = 'my-uploads';
+const KEEP = 24;
+function readMine(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, KEEP) : [];
+  } catch {
+    return [];
+  }
+}
+function saveMine(paths: string[]) {
+  try { localStorage.setItem(KEY, JSON.stringify(paths.slice(0, KEEP))); } catch { /* 保存できなくても動作は続ける */ }
+}
+
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 
 export default function Uploader() {
@@ -17,7 +31,9 @@ export default function Uploader() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/images', { cache: 'no-store' });
+      const mine = readMine();
+      if (mine.length === 0) { setImages([]); return; }
+      const res = await fetch(`/api/images?paths=${mine.join(',')}`, { cache: 'no-store' });
       const json = await res.json();
       if (json.ok) setImages(json.images);
       else setNotice({ kind: 'error', text: json.error });
@@ -55,7 +71,8 @@ export default function Uploader() {
         return;
       }
       // 成功したら、一覧の先頭に即時で足す
-      setImages((prev) => [json.image, ...prev]);
+      saveMine([json.image.path, ...readMine()]);
+      setImages((prev) => [json.image, ...prev].slice(0, KEEP));
       setNotice({ kind: 'ok', text: 'アップロードしました。' });
     } catch {
       setNotice({ kind: 'error', text: '通信に失敗しました。もう一度お試しください。' });
@@ -121,12 +138,12 @@ export default function Uploader() {
 
       <section aria-labelledby="list-title">
         <h2 id="list-title" className="text-lg font-semibold text-slate-900">
-          アップロード済み{!loading && <span className="ml-2 text-sm font-normal text-slate-600">{images.length}枚</span>}
+          あなたがアップロードした画像{!loading && <span className="ml-2 text-sm font-normal text-slate-600">{images.length}枚</span>}
         </h2>
         {loading ? (
           <p className="mt-3 text-sm text-slate-600">読み込み中…</p>
         ) : images.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">まだ画像がありません。</p>
+          <p className="mt-3 text-sm text-slate-600">まだ画像がありません。載せた画像は、このブラウザの一覧にだけ出ます。</p>
         ) : (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {images.map((img) => (

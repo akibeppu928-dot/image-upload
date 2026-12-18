@@ -4,10 +4,12 @@
 
 - 公開デモ: https://image-upload-five-silk.vercel.app
 - 誰でも画像を載せられる公開サンプルです。個人の写真は入れないでください。
+- 一覧には、そのブラウザで自分が載せた画像だけが出ます(他の人が載せた画像は見えません)。
 
 ## できること
 - ドラッグ&ドロップ、または「ファイルを選ぶ」で 1 枚ずつアップロード
 - 送信中のプレビュー、成功時に一覧の先頭へ即時追加(新しい順に 24 枚)
+- 一覧は「自分が載せた画像だけ」。載せた画像の名前をそのブラウザ(localStorage)に覚えておき、一覧 API はその名前に当てはまる画像だけを返す(名前は推測できないランダム値)
 - エラーは日本語で表示(画面の通知は `aria-live`)
 
 ## 受け付ける画像の条件(サーバー側で検査)
@@ -22,7 +24,7 @@
 ## 作り
 - `lib/validate.mjs`: 検査(サイズ・拡張子・MIME・先頭バイト)。`tests/validate.test.mjs` で 7 件のテスト
 - `app/api/upload/route.ts`: 受け取って検査し、Supabase Storage に保存
-- `app/api/images/route.ts`: 一覧を返す
+- `app/api/images/route.ts`: 一覧を返す(ブラウザが送ってきた自分の画像名だけ)
 - `app/components-uploader.tsx`: 画面(ドロップ枠・プレビュー・一覧)
 - `supabase/setup.sql`: 保存先(バケット `uploads`)を作る SQL
 
